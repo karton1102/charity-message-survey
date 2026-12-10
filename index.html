@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Опитування про благодійні тексти</title>
+<style>
+:root{--ink:#1d2330;--muted:#5d6678;--line:#d9dde6;--accent:#1f4fd8;--bg:#f5f6f9;--card:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:720px;margin:0 auto;padding:20px 16px 60px}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin:6px 0 18px}
+.bar>i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px 20px;margin-bottom:16px}
+h1{font-size:1.45rem;line-height:1.25;margin:0 0 12px}
+h2{font-size:1.15rem;margin:0 0 10px}
+p{margin:0 0 12px}
+.muted{color:var(--muted);font-size:.95rem}
+.q{margin:22px 0 4px;font-weight:600}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border:1px solid var(--line);border-radius:9px;margin:7px 0;cursor:pointer;background:#fff}
+.opt:hover{border-color:var(--accent)}
+.opt input{margin-top:5px}
+.scale{display:flex;gap:6px;margin:8px 0 2px}
+.scale label{flex:1;text-align:center;border:1px solid var(--line);border-radius:9px;padding:8px 0;cursor:pointer;background:#fff;font-weight:600}
+.scale label:hover{border-color:var(--accent)}
+.scale input{position:absolute;opacity:0;pointer-events:none}
+.scale input:checked+span{color:#fff}
+.scale label:has(input:checked){background:var(--accent);color:#fff;border-color:var(--accent)}
+.ends{display:flex;justify-content:space-between;font-size:.85rem;color:var(--muted)}
+.msg{white-space:pre-line;border-left:4px solid var(--accent);padding:4px 0 4px 16px;margin:8px 0}
+.msg h2{margin-bottom:12px}
+button{font:inherit;background:var(--accent);color:#fff;border:0;border-radius:9px;padding:11px 26px;cursor:pointer}
+button[disabled]{opacity:.5;cursor:default}
+.err{color:#b3261e;font-size:.95rem;margin:10px 0 0;min-height:1.2em}
+.item{padding:6px 0 14px;border-bottom:1px solid var(--line)}
+.item:last-of-type{border-bottom:0}
+</style>
+</head>
+<body>
+<main>
+<div class="bar"><i id="prog"></i></div>
+<div id="app"></div>
+</main>
+<script>
+/* ===== НАЛАШТУВАННЯ ===== */
+const CONFIG = {
+  endpoint: "https://script.google.com/macros/s/AKfycbx9Pl4W5CaQ1zsaKSRVgkKXSqTglYOdTLQcNz0pzJ5OFoh1isIp9A5A_mrN2_6NkN1YOQ/exec",   // URL веб-застосунку Google Apps Script (див. README). Порожньо = режим перегляду без збереження.
+};
+/* ===== ТЕКСТИ ===== */
+const TXT = {"P1": "У небі України щодня триває боротьба з ворожими безпілотниками: вони розвідують позиції, коригують вогонь і атакують цивільну інфраструктуру. Дрони-перехоплювачі збивають їх ефективно, але лише в руках навчених людей. Випускник Школи «Аркан» у складі мобільної вогневої групи за два роки знищив 6 дронів, а вже після навчання в ході бойових вильотів його екіпаж знищив перехоплювачами 7 цілей за два дні.", "P2": "Зібрані кошти підуть на безпілотні комплекси, симулятори, зарядні станції, ноутбуки й транспорт для навчання нових екіпажів. Долучитися можна донатом, власною банкою чи поширенням збору. Звітність фонду – на його сайті.", "A": "Небо не захищається саме. Хто має змогу допомогти, мусить це зробити: байдужість перекладає цей обов’язок на тих, хто вже щодня стоїть на передовій.", "B": "Долучитися може кожен охочий – у зручний для вас спосіб і в зручному розмірі. Запустіть свій вектор підтримки, а якщо зараз не виходить, це нормально.", "DEB": "Дякуємо, що дійшли до кінця!\n\nТекст, який Ви читали, підготовлено для дослідження. Насправді було два варіанти, і відрізнялися вони лише тим, як текст звертається до читача. Вам випав один із них.\n\nЦей текст склав автор дослідження на основі відкритих даних про збір «Вектори перехоплення» фонду «Повернись живим» (публікація від 07.09.2026). Сам фонд його не писав і не публікував.\n\nУ цьому опитуванні ніхто не збирав гроші, а Ваші відповіді не пов’язані з Вашим іменем. Збір уже завершено, але фонд проводить й інші – про них можна дізнатися на його сайті."};
+const INFO = [
+  "Привіт! Дякуємо, що зазирнули. Це опитування – частина моєї магістерської роботи в Державному університеті інформаційно-комунікаційних технологій.",
+  "Воно анонімне, і брати участь необов’язково. Займе приблизно 5–7 хвилин. Хоч тема стосується збору коштів, вносити чи переказувати нічого не потрібно.",
+  "Спочатку Вам буде запропоновано ознайомитися з коротким текстом, а потім – поділитися враженнями й відповісти на кілька запитань про нього. Текст підготовлено спеціально для дослідження, а в кінці я поясню, навіщо.",
+  "Правильних чи неправильних відповідей немає, мені важлива Ваша щира думка. Результати розглядатимуться лише загалом, без прив’язки до окремих людей.",
+  "Якщо виникнуть запитання, пишіть: Антон Якименко, yakymenko.a.s@gmail.com, 066 282 86 28."
+];
+const SCALE_ITEMS = [
+  ["press1","Текст змушує мене відчувати, що я мушу допомогти"],
+  ["press2","Якби я не допоміг(-ла), мене мучила б совість"],
+  ["press3","Читаючи, я відчуваю, що в мене майже немає вибору"],
+  ["trust1","Я вірю, що гроші підуть саме на те, про що сказано в тексті"],
+  ["trust2","Тексту можна вірити"],
+  ["trust3","Організація, яка це написала, ставиться до людей по-чесному"],
+  ["intent1","Швидше за все, я зроблю донат на цей збір"],
+  ["intent2","Я поширю цей текст серед знайомих"],
+  ["clarity","З тексту зрозуміло, навіщо потрібні гроші"]
+];
+const MONEY = ["До 100 грн","101–500 грн","501–1000 грн","Понад 1000 грн"];
+
+/* ===== ДОПОМІЖНЕ ===== */
+const $ = (s,r=document)=>r.querySelector(s);
+const esc = s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function shuffle(a){a=a.slice();const r=new Uint32Array(a.length);crypto.getRandomValues(r);for(let i=a.length-1;i>0;i--){const j=r[i]%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
+const uid = ()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,"0")).join("");
+const params = new URLSearchParams(location.search);
+const PREVIEW = (params.get("preview")||"").toUpperCase();   // ?preview=A або ?preview=B – перегляд без збереження
+
+const S = {id:uid(), version:null, assignedBy:null, start:Date.now(), pageTimes:{}, orders:{}, a:{}, step:0};
+
+/* ===== СТОРІНКИ ===== */
+function singleQ(key,title,options,{fixedLast=0,shuffleOpts=false}={}){return {type:"single",key,title,options,fixedLast,shuffleOpts}}
+function pages(){
+  const v = S.version;
+  const closing = v==="A"?TXT.A:TXT.B;
+  return [
+    {id:"info", title:"Опитування про благодійні тексти", intro:INFO, qs:[
+      singleQ("consent","Чи погоджуєтеся Ви пройти це опитування?",["Так","Ні"])]},
+    {id:"base", title:"Кілька запитань про Вас", intro:"Відповідайте так, як думаєте зараз.", qs:[
+      {type:"scale",key:"trustBase",title:"Наскільки Ви загалом довіряєте благодійним організаціям в Україні?",lo:"зовсім не довіряю",hi:"повністю довіряю"},
+      singleQ("helped12","Чи підтримували Ви за останній рік якісь збори чи благодійні організації?",["Так, регулярно","Так, кілька разів","Ні"])]},
+    {id:"message", title:"Текст для ознайомлення", intro:"Ознайомтеся з текстом у зручному для Вас темпі. Далі буде кілька запитань про нього.", message:{title:"Збір «Вектори перехоплення»", text:TXT.P1+"\n\n"+TXT.P2+"\n\n"+closing}},
+    {id:"content", title:"Що Ви запам’ятали?", qs:[
+      singleQ("contentCheck","На що, за текстом, підуть зібрані гроші?",
+        ["На ліки та медичне обладнання для шпиталів","На навчання нових екіпажів і необхідне обладнання","На відбудову зруйнованого житла в містах","Не пам’ятаю"],{fixedLast:1,shuffleOpts:true})]},
+    {id:"scales", title:"Що Ви думаєте про текст", intro:"Оцініть кожне твердження від 1 до 7, де 1 – зовсім не згоден(-на), а 7 – цілком згоден(-на).", scales:true},
+    {id:"amount", title:"Про суму", qs:[
+      singleQ("amount","Якби Ви вирішили підтримати цей збір, яку суму було б нормально віддати?",["Не став(-ла) б донатити",...MONEY])]},
+    {id:"manip", title:"Яке враження справив текст", qs:[
+      singleQ("manip","Що найкраще описує те, як текст звертається до читача?",["Нагадує, що треба допомогти","Запрошує долучитися, якщо людина сама цього хоче","Важко сказати"],{fixedLast:1,shuffleOpts:true})]},
+    {id:"about", title:"Про Вас", intro:"Лишилося кілька запитань про Вас.", qs:[
+      singleQ("finSuff","Як у Вас із грошима?",["1 – Не вистачає навіть на необхідне","2 – На необхідне вистачає, але важко","3 – На необхідне вистачає, на решту майже ні","4 – Вистачає на необхідне й на дещо додаткове","5 – Вистачає на все, ще й залишається"]),
+      singleQ("finMonthly","Скільки на місяць Ви могли б віддавати на благодійність, щоб це не шкодило Вашому бюджету?",["Нічого",...MONEY,"Не хочу відповідати"]),
+      singleQ("ageGroup","Ваш вік",["18–24","25–34","35–44","45–54","55 і старше"])], submit:true}
+  ];
+}
+
+/* ===== ВІДМАЛЬОВУВАННЯ ===== */
+const app = $("#app");
+let pg, t0;
+function setProgress(i,n){$("#prog").style.width=Math.round(100*i/n)+"%"}
+
+function renderSingle(q){
+  let opts=q.options.slice();
+  if(q.shuffleOpts){const head=opts.slice(0,opts.length-q.fixedLast), tail=opts.slice(opts.length-q.fixedLast);
+    const sh=shuffle(head); opts=sh.concat(tail); S.orders[q.key]=opts.slice();}
+  return `<div class="q">${esc(q.title)}</div>`+opts.map((o,i)=>
+    `<label class="opt"><input type="radio" name="${q.key}" value="${esc(o)}"><span>${esc(o)}</span></label>`).join("");
+}
+function renderScale(q){
+  let h=`<div class="q">${esc(q.title)}</div><div class="scale">`;
+  for(let i=1;i<=7;i++) h+=`<label><input type="radio" name="${q.key}" value="${i}"><span>${i}</span></label>`;
+  h+=`</div><div class="ends"><span>${esc(q.lo||"зовсім не згоден(-на)")}</span><span>${esc(q.hi||"цілком згоден(-на)")}</span></div>`;
+  return h;
+}
+function render(){
+  const P=pages(); pg=P[S.step]; t0=performance.now();
+  setProgress(S.step,P.length);
+  let h=`<div class="card"><div class="muted" style="margin-bottom:6px">Сторінка ${S.step+1} з ${P.length}</div><h1>${esc(pg.title)}</h1>`;
+  if(pg.intro) (Array.isArray(pg.intro)?pg.intro:[pg.intro]).forEach(t=>{h+=`<p class="${pg.id==="info"?"":"muted"}">${esc(t)}</p>`});
+  if(pg.message) h+=`<div class="msg"><h2>${esc(pg.message.title)}</h2><p>${esc(pg.message.text).replace(/\n\n/g,"</p><p>")}</p></div>`;
+  if(pg.qs) h+=pg.qs.map(q=>q.type==="scale"?renderScale(q):renderSingle(q)).join("");
+  if(pg.scales){
+    const order=shuffle(SCALE_ITEMS); S.orders.scales=order.map(x=>x[0]);
+    h+=order.map(([k,t])=>`<div class="item">${renderScale({key:"s_"+k,title:t})}</div>`).join("");
+  }
+  h+=`<div class="err" id="err"></div><p style="margin-top:14px"><button id="next">${pg.submit?"Надіслати":"Далі"}</button></p></div>`;
+  app.innerHTML=h; window.scrollTo(0,0);
+  $("#next").onclick=onNext;
+}
+function collect(){
+  const names=new Set([...app.querySelectorAll("input[type=radio]")].map(i=>i.name));
+  const out={}, missing=[];
+  names.forEach(n=>{const c=app.querySelector(`input[name="${n}"]:checked`); if(c) out[n]=c.value; else missing.push(n)});
+  return {out,missing};
+}
+async function onNext(){
+  const {out,missing}=collect();
+  if(missing.length){$("#err").textContent="Відповідайте, будь ласка, на всі запитання на цій сторінці.";return}
+  $("#err").textContent="";
+  S.pageTimes[pg.id]=Math.round((performance.now()-t0)/100)/10;
+  Object.assign(S.a,out);
+  if(pg.id==="info"){
+    if(S.a.consent!=="Так"){return endScreen("Дякуємо за інтерес! Опитування завершено.")}
+    $("#next").disabled=true;
+    await assignVersion();
+  }
+  if(pg.submit){ return submit(); }
+  S.step++; render();
+}
+function endScreen(text){
+  setProgress(1,1);
+  app.innerHTML=`<div class="card"><h1>Дякуємо!</h1><p>${esc(text)}</p></div>`;
+}
+function debrief(){
+  setProgress(1,1);
+  app.innerHTML=`<div class="card"><h1>Пояснення до опитування</h1>${esc(TXT.DEB).split("\n\n").map(t=>`<p>${t}</p>`).join("")}</div>`;
+}
+
+/* ===== РОЗПОДІЛ ЗА ВЕРСІЯМИ ТА ЗБЕРЕЖЕННЯ ===== */
+async function assignVersion(){
+  if(PREVIEW==="A"||PREVIEW==="B"){S.version=PREVIEW;S.assignedBy="preview";return}
+  if(CONFIG.endpoint){
+    try{
+      const c=new AbortController(); const to=setTimeout(()=>c.abort(),6000);
+      const r=await fetch(CONFIG.endpoint+"?action=assign",{signal:c.signal}); clearTimeout(to);
+      const j=await r.json();
+      if(j&&(j.version==="A"||j.version==="B")){S.version=j.version;S.assignedBy="server";return}
+    }catch(e){}
+  }
+  const r=crypto.getRandomValues(new Uint8Array(1))[0];
+  S.version=(r&1)?"A":"B"; S.assignedBy="client";
+}
+function payload(){
+  return {id:S.id, version:S.version, assignedBy:S.assignedBy, started:new Date(S.start).toISOString(),
+          totalSec:Math.round((Date.now()-S.start)/1000), pageTimes:S.pageTimes, orders:S.orders, answers:S.a};
+}
+async function submit(){
+  const btn=$("#next"); btn.disabled=true; btn.textContent="Надсилання…";
+  if(!CONFIG.endpoint||PREVIEW){ console.log(payload()); return debrief(); }
+  try{
+    const r=await fetch(CONFIG.endpoint,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(payload())});
+    const j=await r.json();
+    if(!j.ok) throw new Error(j.error||"error");
+    debrief();
+  }catch(e){
+    btn.disabled=false; btn.textContent="Надіслати";
+    $("#err").textContent="Не вийшло надіслати відповіді. Перевірте інтернет і натисніть «Надіслати» ще раз.";
+  }
+}
+render();
+</script>
+</body>
+</html>
